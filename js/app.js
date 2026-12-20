@@ -1,9 +1,19 @@
 const Svc={games:async()=>GAMES,catalog:async c=>CITY[c]||gen(c),
-async build(P){const g=GAMES.find(x=>x.id==P.gid),cat=await Svc.catalog(g.city),w=STY[P.style],k=P.budget<1200?0:P.budget<2500?1:2,lux=P.style.startsWith("Lux")?2:k;
+/* Budget-aware build: start from the best options each budget share can afford, then fitBudget() trims to the budget. */
+async build(P){const g=GAMES.find(x=>x.id==P.gid),cat=await Svc.catalog(g.city),w=STY[P.style],B=P.budget,nights=P.days-1,lux=P.style.startsWith("Lux");
+cat.hot.sort((a,b)=>a.p-b.p);
+const share=lux?{flight:.35,hotel:.45,ticket:.25}:{flight:.3,hotel:.35,ticket:.18};
+const best=(prices,cap)=>{let i=0;prices.forEach((p,j)=>{if(p<=cap)i=j});return i};
+const tier={flight:best(FL.map(f=>f[1]),B*share.flight),hotel:best(cat.hot.map(h=>h.p*nights),B*share.hotel),ticket:best(TK.map(t=>t[1]),B*share.ticket)};
 const by=(a,t)=>[...a].sort((x,y)=>(y.t.includes(t))-(x.t.includes(t)));
-return{g,days:P.days,budget:P.budget,style:P.style,cat,tier:{flight:lux,hotel:lux,ticket:lux},food:by(cat.rest,w=="lux"?"lux":"local").slice(0,4),acts:by(cat.act,w).slice(0,3),chat:[{a:1,t:"Hi! I’m your AWAYDAY concierge (demo). Tell me what to change and I’ll update only that part (and the budget). Say “undo” to step back."}],flash:[]}},
+const meal=Math.max(12,B*.025),near=a=>[...a].sort((x,y)=>Math.abs(x.p-meal)-Math.abs(y.p-meal));
+const locals=near(cat.rest.filter(r=>r.t!="lux")),luxes=cat.rest.filter(r=>r.t=="lux");
+const food=(lux&&B>=2000?[...luxes,...locals]:locals).slice(0,4);
+return{g,days:P.days,budget:B,style:P.style,cat,tier,food,acts:by(cat.act,w).slice(0,3),chat:[{a:1,t:"Hi! I’m your AWAYDAY concierge (demo). Tell me what to change and I’ll update only that part (and the budget). Say “undo” to step back."}],flash:[]}},
 concierge:(T,q)=>Concierge.run(T,q)};
-const _b=Svc.build;Svc.build=async P=>tailor(await _b(P));
+function fitBudget(T){const B=T.budget;if(total(T)>B)Concierge.fit(T,B,["hotel","ticket","food","flight","acts"]);
+ const t=total(T);T.chat.push({a:1,t:t<=B?`Built to fit your ${$(B)} budget: about ${$(t)} per person, ${$(B-t)} to spare.`:`Heads up: the most affordable ${T.days}-day version of this trip I can build is ${$(t)} per person, which is over your ${$(B)} budget. Try a shorter trip or a higher budget.`});return T}
+const _b=Svc.build;Svc.build=async P=>fitBudget(tailor(await _b(P)));
 /* ===== COMPONENTS ===== */
 const art=(s,st)=>{let r=s*7919,R=()=>(r=(r*9301+49297)%233280)/233280,b="";for(let i=0;i<16;i++){const h=25+R()*80;b+=`<rect x="${i*27-6}" y="${210-h}" width="${14+R()*18}" height="${h}" fill="#0B1F3A" opacity=".${5+i%4}"/>`}
 const h=[18,215,200,280,330][s%5];return`<svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g${s}${st}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1F3A"/><stop offset=".6" stop-color="hsl(${h} 65% 38%)"/><stop offset="1" stop-color="#FF6A13"/></linearGradient></defs><rect width="400" height="200" fill="url(#g${s}${st})"/>${b}${st?`<g fill="#fff" opacity=".95"><path d="M70 175 Q200 95 330 175Z" fill="#16407a"/><ellipse cx="200" cy="175" rx="130" ry="14" fill="#2c5ea8"/><path d="M85 170 Q200 112 315 170" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>${[60,110,290,340].map(x=>`<rect x="${x}" y="70" width="3" height="105"/><rect x="${x-9}" y="62" width="21" height="9" fill="#ffe9b8"/>`).join("")}</g><g fill="#ffe9b8" opacity=".2"><path d="M50 70 L200 175 L100 70Z M350 70 L200 175 L300 70Z"/></g>`:""}</svg>`};

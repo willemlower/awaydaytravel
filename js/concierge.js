@@ -67,9 +67,9 @@ function pick(T,cat,trip,c,k,exclude,like){
  return{item:[...pref,...cand][0]||null,requested:false,kws}}
 
 function tier(T,key,c,dir,forced,desc,label,quiet){
- const old=T.tier[key];let n=old;
+ const old=T.tier[key],top=key=="hotel"?T.cat.hot.length-1:key=="ticket"?TK.length-1:FL.length-1;let n=old;
  if(forced!=null)n=forced;
- else if(dir=="up")n=Math.min(2,old+(/\b(much|most|best|top|highest|finest|ultimate)\b/.test(c)?2:1));
+ else if(dir=="up")n=Math.min(top,old+(/\b(much|most|best|top|highest|finest|ultimate)\b/.test(c)?2:1));
  else if(dir=="down")n=Math.max(0,old-(/\b(much|cheapest|lowest|minimum|bare)\b/.test(c)?2:1));
  else return{ask:`Should I make your ${label} cheaper or more luxurious?`};
  if(n==old)return{note:quiet?"":forced!=null?`your ${label} ${label.endsWith("s")?"are":"is"} already ${desc(old)}`:`your ${label} ${label.endsWith("s")?"are":"is"} already the ${dir=="down"?"lowest":"top"}-tier option (${desc(old)})`};
@@ -133,12 +133,15 @@ function money(raw){const s=raw.toLowerCase();let m=s.match(/\$\s*(\d[\d,]*(?:\.
  m=s.match(/\b(\d[\d,]*(?:\.\d+)?)\s*(k|dollars|bucks|usd)\b/);if(m){let v=parseFloat(m[1].replace(/,/g,""));return m[2]=="k"?v*1000:v}
  m=s.match(/\b(?:under|below|within|beneath|at most|max(?:imum)?|up to|around|to|of)\s+(\d[\d,]{2,})\b/);if(m)return parseFloat(m[1].replace(/,/g,""));return null}
 
-function fit(T,target){const out=[],seq=["acts","food","hotel","ticket","flight"];let i=0,guard=0;
- while(total(T)>target&&guard++<40){let ok=false;
+/* Trim the trip until it costs no more than target. order = which parts to cut first (round-robin). */
+function fit(T,target,order){const out=[],seq=order||["acts","food","hotel","ticket","flight"];let i=0,guard=0;
+ while(total(T)>target&&guard++<60){let ok=false;
   for(let j=0;j<seq.length&&!ok;j++){const k=seq[(i+j)%seq.length];let r;
    if(k=="food"||k=="acts")r=list(T,k,"cheaper","down","dir",true);
    else if(k=="hotel"&&T.hotelOv){const ov=T.hotelOv;let n=-1;T.cat.hot.forEach((x,i)=>{if(x.p<ov.p)n=i});if(n>=0){T.hotelOv=null;T.tier.hotel=n;r={done:`hotel: ${ov.n} → ${T.cat.hot[n].n}`}}else r={}}
-   else if(T.tier[k]>0){const o=T.tier[k];T.tier[k]--;r={done:`${LABEL[k]} lowered one tier`}}
+   else if(T.tier[k]>0){const o=T.tier[k];T.tier[k]--;r={done:k=="hotel"?`hotel: ${T.cat.hot[o].n} → ${T.cat.hot[o-1].n}`:`${LABEL[k]} lowered one tier`}}
+   else if(k=="ticket"){const a=[...Seats.areas(T)].sort((x,y)=>x.m-y.m)[0],cur=Seats.info(T).p;
+    if(a&&T.area!=a.k&&Math.round(TK[0][1]*a.m)<cur){const old=Seats.info(T).label;T.area=a.k;T.areaLabel=null;T.areaMult=null;r={done:`game tickets: ${old} → ${Seats.info(T).label}`}}else r={}}
    else r={};
    if(r.done&&r.done.length){out.push(...[].concat(r.done));ok=true;i=(i+j+1)%seq.length}}
   if(!ok)break}
@@ -214,4 +217,4 @@ async function run(T,q){
   if(slog.length)m+=` Daily schedule updated: ${slog.join("; ")}.`;m+=` Everything else in your itinerary stayed the same. Estimated total ${$(before)} → ${$(after)} per person`+(after<before?` (saves ${$(before-after)})`:after>before?` (+${$(after-before)})`:` (unchanged)`)+`.`;
   if(asks.length)m+=` Also: ${asks.join(" ")}`;say(m);return T}
  say(`I haven’t changed anything. ${[...notes.map(n=>n.charAt(0).toUpperCase()+n.slice(1)+"."),...asks].join(" ")||HELP}`);return T}
-return{run}})();
+return{run,fit}})();
