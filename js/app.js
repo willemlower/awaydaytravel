@@ -5,10 +5,14 @@ cat.hot.sort((a,b)=>a.p-b.p);
 const share=lux?{flight:.35,hotel:.45,ticket:.25}:{flight:.3,hotel:.35,ticket:.18};
 const best=(prices,cap)=>{let i=0;prices.forEach((p,j)=>{if(p<=cap)i=j});return i};
 const tier={flight:best(FL.map(f=>f[1]),B*share.flight),hotel:best(cat.hot.map(h=>h.p*nights),B*share.hotel),ticket:best(TK.map(t=>t[1]),B*share.ticket)};
-const by=(a,t)=>[...a].sort((x,y)=>(y.t.includes(t))-(x.t.includes(t)));
-const meal=Math.max(12,B*.025),near=a=>[...a].sort((x,y)=>Math.abs(x.p-meal)-Math.abs(y.p-meal));
-const locals=near(cat.rest.filter(r=>r.t!="lux")),luxes=cat.rest.filter(r=>r.t=="lux");
-const food=(lux&&B>=2000?[...luxes,...locals]:locals).slice(0,4);
+/* Value-first picks: among the places that fit the per-meal / per-activity budget, take the highest-rated (q),
+   so a small budget gets the best cheap spots, and a big budget gets the best places overall. */
+const Q=x=>x.q==null?7:x.q,top=a=>[...a].sort((x,y)=>Q(y)-Q(x)||y.p-x.p);
+const actCap=Math.max(20,B*.03),by=(a,t)=>[...a].sort((x,y)=>((y.t.includes(t)?20:0)+(y.p<=actCap?15:0)+Q(y))-((x.t.includes(t)?20:0)+(x.p<=actCap?15:0)+Q(x)));
+const meal=Math.max(15,B*.025),luxCap=B*.05;
+let food=lux&&B>=2000?top(cat.rest.filter(r=>r.t=="lux"&&r.p<=luxCap)).slice(0,2):[];
+food=[...food,...top(cat.rest.filter(r=>r.p<=meal*1.25&&!food.includes(r)&&(lux||r.t!="lux")))].slice(0,4);
+if(food.length<4)food=[...food,...[...cat.rest].filter(r=>!food.includes(r)).sort((a,b)=>a.p-b.p)].slice(0,4);
 return{g,days:P.days,budget:B,style:P.style,cat,tier,food,acts:by(cat.act,w).slice(0,3),chat:[{a:1,t:"Hi! I’m your AWAYDAY concierge (demo). Tell me what to change and I’ll update only that part (and the budget). Say “undo” to step back."}],flash:[]}},
 concierge:(T,q)=>Concierge.run(T,q)};
 function fitBudget(T){const B=T.budget;if(total(T)>B)Concierge.fit(T,B,["hotel","ticket","food","flight","acts"]);
@@ -95,8 +99,8 @@ function applyDefaults(){if(!ACCT)return;const t=(ACCT.teams||[])[0],g=t&&GAMES.
 function tailor(T){const A=SIGNED&&ACCT?ACCT:null;if(!A||!(A.home&&A.home.city||(A.interests||[]).length))return T;T.profiled=true;
  if(A.home&&A.home.city){T.from=A.home.city;T.fromCode=(A.home.code||"").split(/[ ,\/]+/).filter(Boolean)[0]||""}
  T.interests=[...(A.interests||[])];const tags=[];T.interests.forEach(i=>tags.push(...(ITAG[i]||[])));
- if(tags.length){const w=STY[T.style],sc=a=>(a.t.includes(w)?3:0)+tags.filter(t=>a.t.includes(t)).length;T.acts=[...T.cat.act].sort((a,b)=>sc(b)-sc(a)).slice(0,3)}
- if(T.interests.includes("Food Critic")||T.interests.includes("Luxury Seeker")){const lux=T.cat.rest.filter(r=>r.t=="lux"),have=T.food.filter(r=>r.t=="lux").length;let need=Math.min(2,lux.length)-have;
+ if(tags.length){const w=STY[T.style],cap=Math.max(20,T.budget*.03),sc=a=>(a.t.includes(w)?3:0)+tags.filter(t=>a.t.includes(t)).length+(a.p<=cap?1:0)+(a.q==null?7:a.q)/20;T.acts=[...T.cat.act].sort((a,b)=>sc(b)-sc(a)).slice(0,3)}
+ if(T.interests.includes("Food Critic")||T.interests.includes("Luxury Seeker")){const lux=T.cat.rest.filter(r=>r.t=="lux"&&r.p<=Math.max(60,T.budget*.05)).sort((a,b)=>(b.q||7)-(a.q||7)),have=T.food.filter(r=>r.t=="lux").length;let need=Math.min(2,lux.length)-have;
   for(const l of lux){if(need<=0)break;if(T.food.some(f=>f.n==l.n))continue;const i=T.food.map(f=>f.t).lastIndexOf("local");if(i<0)break;T.food[i]=l;need--}}
  if(T.interests.includes("Budget Hunter")&&T.tier.hotel>0)T.tier.hotel--;
  return T}

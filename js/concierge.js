@@ -83,10 +83,10 @@ function list(T,k,c,dir,act,quiet,raw){raw=raw||c;
  const nm=named(trip,act=="rep"?lhs:c);
  if(act=="rep"&&dir&&!nm.item)act="dir";
  if(act=="dir"&&dir=="up"){const out=[];
-  for(const o of [...trip].filter(x=>!lux(x)).sort((a,b)=>a.p-b.p).slice(0,k=="food"?2:1)){const u=unused().filter(lux).sort((a,b)=>a.p-b.p)[0];if(!u)break;out.push(`${label} upgraded: ${swap(o,u)}`)}
+  for(const o of [...trip].filter(x=>!lux(x)).sort((a,b)=>a.p-b.p).slice(0,k=="food"?2:1)){const u=unused().filter(lux).sort((a,b)=>(b.q||7)-(a.q||7)||a.p-b.p)[0];if(!u)break;out.push(`${label} upgraded: ${swap(o,u)}`)}
   return out.length?{done:out}:{note:quiet?"":`no more upscale ${label} are available for this city`}}
  if(act=="dir"&&dir=="down"){const out=[];
-  for(const o of [...trip].sort((a,b)=>b.p-a.p)){if(out.length>=(k=="food"?2:1))break;const u=unused().filter(x=>x.p<o.p).sort((a,b)=>a.p-b.p)[0];
+  for(const o of [...trip].sort((a,b)=>b.p-a.p||(a.q||7)-(b.q||7))){if(out.length>=(k=="food"?2:1))break;const u=unused().filter(x=>x.p<o.p).sort((a,b)=>(b.q||7)-(a.q||7)||a.p-b.p)[0];
    if(u)out.push(`${label} cheaper: ${swap(o,u)}`);else if(k=="acts"&&trip.length>min&&o.p>0){trip.splice(trip.indexOf(o),1);out.push(`dropped ${o.n} (saves ${$(o.p)})`)}}
   return out.length?{done:out}:{note:quiet?"":`your ${label} are already the most affordable options I have`}}
  if(act=="add"){const cn=named(cat,c,false,true);
