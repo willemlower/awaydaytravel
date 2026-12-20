@@ -41,3 +41,7 @@ dialog.wide{width:min(620px,94vw)}dialog{max-height:92vh;overflow:auto}
 .av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--or);color:#fff;font-size:12px;margin-right:6px}.hdr-btns{display:flex;gap:8px}.mob{display:none}
 @media(max-width:820px){.hdr-btns{margin-left:auto;display:flex}.hdr-btns .si,.hdr-btns .so,.hdr-btns .nm{display:none}.mob{display:block}#burger{margin-left:0}}
 footer{background:var(--navy);color:#a9bad2;padding:30px 5vw;font-size:13px}
+.tres{max-height:300px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;margin-top:10px;background:var(--card)}
+.tr{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:10px 14px;font:14px Inter;cursor:pointer}
+.tres>.tr:first-child,.tgh+.tr{border-top:0}.tr:hover{background:var(--bg)}.tr.on{background:#FF6A1314}.tr small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.tr .ck{font-weight:600;font-size:13px;color:var(--or);white-space:nowrap}.tgh{position:sticky;top:0;background:var(--bg);font:800 14px "Barlow Condensed";letter-spacing:.5px;padding:6px 14px;border-bottom:1px solid var(--line);z-index:1}

@@ -23,6 +23,7 @@ const PH={
 "stad:Kaseya Center":"images/stad-kaseya-center.jpg",
 "stad:Allegiant Stadium":"images/stad-allegiant-stadium.jpg",
 "stad:Empower Field":"images/stad-empower-field.jpg",
+"stad:Empower Field at Mile High":"images/stad-empower-field.jpg",
 "stad:Petco Park":"images/stad-petco-park.jpg",
 "stad:Fenway Park":"images/stad-fenway-park.jpg",
 "stad:Amalie Arena":"images/stad-amalie-arena.jpg",
@@ -41,22 +42,24 @@ const PH={
 const re=()=>{const y=scrollY;render();scrollTo(0,y)};
 const slotIn=(k,l,s,st)=>PH[k]?`<img src="${PH[k]}" alt="${esc(l)}" loading="lazy"><span class="cap">${esc(l)}</span>`:art(s,st);
 const slot=(k,l,s,st,h)=>`<div class="thumb slot"${h?` style="height:${h}px"`:""}>${slotIn(k,l,s,st)}</div>`;
-const gameCard=g=>`<div class="card h">${slot("stad:"+g.arena,"Stadium · "+g.arena,g.id,1)}<div class="cb"><span class="tag">${g.sport} · SAMPLE</span> ${isFav(g.team)?'<span class="tag" style="background:var(--navy);color:#fff">★ My team</span>':""}<h3 style="margin:8px 0 2px">${g.team} @ ${g.opp.split(" ").pop()}</h3><div class="mut">${g.arena} · ${g.city}<br>${g.date}</div><br><button class="btn sm" data-game="${g.id}">Plan this trip</button></div></div>`;
+const gameCard=g=>`<div class="card h">${slot("stad:"+g.arena,"Stadium · "+g.arena,g.id,1)}<div class="cb"><span class="tag">${g.sport} · ${g.real?"WEEK "+g.week+" · NEXT AWAY GAME":"SAMPLE"}</span> ${isFav(g.team)?'<span class="tag" style="background:var(--navy);color:#fff">★ My team</span>':""}<h3 style="margin:8px 0 2px">${g.team} @ ${g.opp.split(" ").pop()}</h3><div class="mut">${g.arena} · ${g.area||g.city}<br>${g.date}</div><br><button class="btn sm" data-game="${g.id}">Plan this trip</button></div></div>`;
 const steps=()=>`<div class="grid steps">${[["Pick your game","Choose your sport, team and an away fixture."],["Tell us your vibe","Set days, budget and travel style — culture, nightlife, luxury, outdoors."],["Get your Awayday","Receive a full itinerary, then chat with the concierge to tweak it."]].map((s,i)=>`<div class="card cb"><div class="n">0${i+1}</div><h3>${s[0]}</h3><p class="mut">${s[1]}</p></div>`).join("")}</div>`;
 /* ===== PAGES ===== */
 let P={sport:"NBA",gid:1,days:3,budget:3000,style:"Local Culture"},T=null,TRIPS=[],filt="All";
 const pages={
 "/":()=>`<section class="hero"><svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">${art(2,1).replace(/<\/?svg[^>]*>/g,"")}</svg><div class="in"><h1>Your Team.<br><em>Their City.</em><br>Your Weekend.</h1><p>AWAYDAY turns every away game into a weekend getaway. Pick your team and a road game, and we build a personalized trip — flights, hotel, tickets, food and things to do — around tip-off.</p><button class="btn" data-go="/plan">Plan Your Trip →</button><button class="btn ghost" data-demo>See the Bulls in New Orleans</button></div></section>
-${teamsBlock(true)}<div class="wrap"><div class="sub"><div><h2>Popular upcoming away games</h2><p class="mut">Sample fixtures for demonstration.</p></div><button class="btn dk sm" data-go="/explore">All games</button></div><div class="grid">${GAMES.slice(0,4).map(gameCard).join("")}</div></div>
+${teamsBlock(true)}<div class="wrap"><div class="sub"><div><h2>Upcoming away games</h2><p class="mut">${NFL_NEXT.length?"The next NFL away games on the 2026 schedule.":"Sample fixtures for demonstration."}</p></div><button class="btn dk sm" data-go="/explore">All games</button></div><div class="grid">${(NFL_NEXT.length?NFL_NEXT:GAMES).slice(0,4).map(gameCard).join("")}</div></div>
 <div class="band"><div class="wrap"><h2>How it works</h2>${steps().replace(/card cb/g,"card cb\" style=\"background:#ffffff10;border-color:#ffffff22;color:#fff")}</div></div>
 <div class="wrap"><h2>Popular sports destinations</h2><div class="grid">${["New Orleans","Las Vegas","Miami","Denver","San Diego","London"].map((c,i)=>`<div class="card dest slot" data-dest="${c}">${slotIn("sky:"+c,"City skyline · "+c,i+3,0)}<h3>${c}</h3></div>`).join("")}</div></div>`,
 "/explore":()=>`<div class="wrap pg"><h2>Explore games</h2><div class="row" style="margin-top:16px">${["All",...(SIGNED&&ACCT&&(ACCT.teams||[]).length?["My Teams"]:[]),...SPORTS].map(s=>`<button class="pill ${s==filt?"on":""}" data-filt="${s}">${s}</button>`).join("")}</div><div class="grid">${GAMES.filter(g=>filt=="All"||(filt=="My Teams"?isFav(g.team):g.sport==filt)).map(gameCard).join("")}</div></div>`,
 "/how":()=>`<div class="wrap pg"><h2>How AWAYDAY works</h2><p class="mut">Everything here runs on sample data in your browser. Later versions can plug in live schedules, travel APIs and an AI model.</p>${steps()}<br><button class="btn" data-go="/plan">Plan Your Trip →</button></div>`,
-"/plan":()=>{const gs=GAMES.filter(g=>g.sport==P.sport),teams=gs.map(g=>g.team),g=GAMES.find(x=>x.id==P.gid);return`<div class="wrap pg"><h2>Build your Awayday</h2><br><div class="form">${myTeamsRow()}<div><label>Sport</label><div class="row">${SPORTS.map(s=>`<button class="pill ${s==P.sport?"on":""}" data-sport="${s}">${s}</button>`).join("")}</div></div>
-<div class="two"><div><label>Favorite team</label><select id="team">${teams.map(t=>`<option ${t==g.team?"selected":""}>${t}</option>`).join("")}</select></div><div><label>Away game & destination</label><select id="gid">${gs.filter(x=>x.team==g.team).map(x=>`<option value="${x.id}">${x.team} @ ${x.opp} — ${x.city} (${x.date})</option>`).join("")}</select></div></div>
+"/plan":()=>{const gs=GAMES.filter(g=>g.sport==P.sport),teams=teamsFor(P.sport);let g=GAMES.find(x=>x.id==P.gid&&x.sport==P.sport);
+const team=g?g.team:teams.includes(P.team)?P.team:teams[0];if(!g)g=gs.find(x=>x.team==team);P.gid=g?g.id:null;P.team=team;
+return`<div class="wrap pg"><h2>Build your Awayday</h2><br><div class="form">${myTeamsRow()}<div><label>Sport</label><div class="row">${SPORTS.map(s=>`<button class="pill ${s==P.sport?"on":""}" data-sport="${s}">${s}</button>`).join("")}</div></div>
+<div class="two"><div><label for="team">Favorite team</label><select id="team">${teams.map(t=>`<option ${t==team?"selected":""}>${esc(t)}</option>`).join("")}</select></div><div><label for="gid">${g&&g.real?"Next away game & destination":"Away game & destination"}</label>${g?`<select id="gid">${gs.filter(x=>x.team==team).map(x=>`<option value="${x.id}">${x.team} @ ${x.opp} — ${x.area||x.city} (${x.date})</option>`).join("")}</select>`:`<p class="mut" style="margin:10px 0 0">No upcoming away game on the schedule for the ${esc(team)} yet.</p>`}</div></div>
 <div class="two"><div><label>Weekend duration</label><select id="days">${[2,3,4,5].map(d=>`<option value="${d}" ${d==P.days?"selected":""}>${d} days / ${d-1} nights</option>`).join("")}</select></div><div><label>Budget per person: <b id="bv">${$(P.budget)}</b></label><input type="range" id="budget" min="500" max="6000" step="100" value="${P.budget}"></div></div>
 <div><label>Travel style</label><div class="row">${Object.keys(STY).map(s=>`<button class="chip ${s==P.style?"on":""}" data-style="${s}">${s}</button>`).join("")}</div></div>
-<div><button class="btn" style="font-size:17px;padding:15px 30px" data-build>Build My Awayday</button></div></div></div>`},
+<div><button class="btn ${g?"":"off"}" style="font-size:17px;padding:15px 30px" ${g?"data-build":"disabled"}>Build My Awayday</button></div></div></div>`},
 "/trip":()=>{if(!T)return pages["/plan"]();const c=costs(T),tot=total(T),over=tot-T.budget,h=hotel(T),fl=k=>T.flash.includes(k)?"flash":"",g=T.g;
 const item=(n,d,p,x="")=>`<div class="it ${x}"><div><b>${esc(n)}</b><div class="mut">${esc(d)}</div></div><div class="pr">${p}</div></div>`;
 if(!T.sched)Sched.build(T);const GD=T.days==2?0:1,sch=T.sched.map((d,i)=>`<div class="day"><h4>Day ${i+1}${i==GD?" · Game day":i==0?" · Arrival":i==T.days-1?" · Departure":""}</h4>${d.items.map(x=>`<b>${x.t}</b><span class="${x.new?"flash":""}">${esc(Sched.text(T,x))}${x.new?' <span class="tag">NEW</span>':""}</span>`).join("")}</div>`);
@@ -64,7 +67,7 @@ const pins=[["Arena",150,100,"#FF6A13"],["Hotel",95,60,"#0B1F3A"],...T.food.map(
 return`<div class="wrap pg"><div class="demo">⚠ Demonstration itinerary — sample data only. Nothing here is real inventory and nothing has been booked.</div>${T.profiled?`<div class="demo" style="background:#0B1F3A12;border-color:var(--navy2)">✓ <b>Tailored to your profile</b>${T.from?` · flying from ${esc(T.from)}${T.fromCode?" ("+esc(T.fromCode)+")":""}`:""}${(T.interests||[]).length?` · interests: ${T.interests.map(esc).join(", ")}`:""}</div>`:""}
 <div class="sub"><div><span class="tag">${T.style} · ${T.days} days</span><h2 style="margin-top:8px">${T.g.team} @ ${T.g.city}</h2></div><div class="row"><button class="btn dk sm" data-go="/plan">Edit preferences</button><button class="btn sm" data-save>Save trip</button></div></div>
 <div class="lay"><div>
-<div class="sec"><h3>Game & stadium</h3><div class="card"><div class="two" style="gap:0">${slot("stad:"+g.arena,"Stadium · "+g.arena,g.id,1,170)}${slot("sky:"+g.city,"City skyline · "+g.city,g.id+3,0,170)}</div>${item(g.team+" vs "+g.opp,g.arena+", "+g.city+" · "+g.date,g.sport)}</div></div>
+<div class="sec"><h3>Game & stadium</h3><div class="card"><div class="two" style="gap:0">${slot("stad:"+g.arena,"Stadium · "+g.arena,g.id,1,170)}${slot("sky:"+g.city,"City skyline · "+g.city,g.id+3,0,170)}</div>${item(g.team+" vs "+g.opp,g.arena+", "+(g.area||g.city)+" · "+g.date,g.sport)}</div></div>
 <div class="sec"><h3>Flights & transport</h3><div class="card">${item((T.from||g.from)+(T.fromCode?" ("+T.fromCode+")":"")+" ⇄ "+g.city,FL[T.tier.flight][0]+" · Fri morning out, Sun return (sample)",$(FL[T.tier.flight][1]),fl("flight"))}${item("Local transport","Rideshare + streetcar/transit pass",$(c["Local transport"]))}</div></div>
 <div class="sec"><h3>Hotel</h3><div class="card">${item("★ "+h.n+" (selected)",h.d+" · "+(T.days-1)+" nights",$(h.p)+"/night",fl("hotel"))}<div class="it mut">Other options: ${esc(T.cat.hot.filter(x=>x.n!=h.n).map(x=>x.n+" "+$(x.p)).join(" · "))}</div></div></div>
 <div class="sec"><h3>Game tickets</h3><div class="card">${(()=>{const s=Seats.info(T);return item(s.label,g.arena+" · "+s.sec+" · sample pricing, not for sale",$(s.p),fl("ticket"))+'<div class="it" style="justify-content:center">'+Seats.map(T)+"</div>"})()}</div></div>
@@ -109,8 +112,20 @@ function teamsBlock(home){
  return home?`<div class="wrap" style="padding-bottom:0">${h}</div>`:`<div style="margin:16px 0 28px">${h}</div>`}
 function myTeamsRow(){if(!SIGNED||!ACCT||!(ACCT.teams||[]).length)return"";const cur=GAMES.find(x=>x.id==P.gid);
  return`<div><label>Your teams</label><div class="row">${ACCT.teams.map(t=>`<button class="pill ${cur&&cur.team==t?"on":""}" data-ac="myteam" data-v="${esc(t)}">★ ${esc(t)}</button>`).join("")}</div></div>`}
-function chipsTeams(sel,act){const by={};GAMES.forEach(g=>{(by[g.sport]=by[g.sport]||new Set()).add(g.team)});
- return SPORTS.filter(s=>by[s]).map(s=>`<div style="margin:10px 0 4px" class="mut"><b>${s}</b></div><div class="row">${[...by[s]].map(t=>`<button class="chip ${sel.includes(t)?"on":""}" data-ac="${act}" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>`).join("")}
+/* ===== TEAM SEARCH (sign-up step 2 + profile) =====
+   ALL_TEAMS = all 32 NFL teams plus the teams in the other sports' sample fixtures. */
+const ALL_TEAMS=(()=>{const m=new Map();Object.entries(NFL_TEAMS).forEach(([ab,[n,c]])=>m.set(n,{n,s:"NFL",c,ab}));GAMES.forEach(g=>{if(!m.has(g.team))m.set(g.team,{n:g.team,s:g.sport,c:g.from,ab:""})});
+ return[...m.values()].sort((a,b)=>SPORTS.indexOf(a.s)-SPORTS.indexOf(b.s)||(a.n<b.n?-1:1))})();
+const teamsFor=s=>ALL_TEAMS.filter(t=>t.s==s).map(t=>t.n);
+const MAXT=6,TEAM_ACT={oteam:()=>AUTH.dr.teams,pteam:()=>ACCT?ACCT.teams=ACCT.teams||[]:[]};
+function teamResults(act,q){const sel=TEAM_ACT[act](),words=String(q||"").toLowerCase().split(/\s+/).filter(Boolean);
+ const hits=ALL_TEAMS.filter(t=>{const h=(t.n+" "+t.c+" "+t.s+" "+t.ab).toLowerCase();return words.every(w=>h.includes(w))});
+ if(!hits.length)return`<p class="mut" style="padding:12px;margin:0">No teams match “${esc(q)}”. Try a team name, a city or a league (NFL, NBA…).</p>`;
+ let last="";return hits.map(t=>{const on=sel.includes(t.n),g=GAMES.find(x=>x.team==t.n),hd=!words.length&&t.s!=last?`<div class="tgh">${t.s}</div>`:"";last=t.s;
+  return hd+`<button class="tr ${on?"on":""}" data-ac="${act}" data-v="${esc(t.n)}"><span><b>${esc(t.n)}</b><small>${t.s} · ${esc(t.c)}${g?` · next away: @ ${esc(g.opp.split(" ").pop())}, ${esc(g.date.split(" · ")[0])}`:t.s=="NFL"?" · no away game scheduled yet":""}</small></span><span class="ck">${on?"✓ Added":"+ Add"}</span></button>`}).join("")}
+function teamPicker(act,q){const sel=TEAM_ACT[act]();
+ return`<div class="row" style="margin:6px 0 10px">${sel.length?sel.map(t=>`<button class="chip on" data-ac="${act}" data-v="${esc(t)}" title="Remove">★ ${esc(t)} ✕</button>`).join(""):`<span class="mut">No teams picked yet.</span>`}</div>
+ <input type="text" id="tq" data-act="${act}" placeholder="Search teams — e.g. Bears, Kansas City, NFL" value="${esc(q||"")}" autocomplete="off" aria-label="Search teams"><div class="tres" id="tq-res">${teamResults(act,q)}</div>`}
 function chipsInts(sel,act){return`<div class="opts">${INTERESTS.map(i=>`<button class="opt ${sel.includes(i[0])?"on":""}" data-ac="${act}" data-v="${esc(i[0])}"><span style="font-size:22px">${i[1]}</span><br>${esc(i[0])}</button>`).join("")}</div>`}
 const cityList=`<datalist id="cities">${CITIES.map(c=>`<option value="${esc(c[0])}">${esc(c[1])}</option>`).join("")}</datalist>`;
 function renderDlg(){const m=AUTH.mode,dr=AUTH.dr;let h="";dlg.className=m=="onb"?"wide":"";
@@ -119,11 +134,11 @@ function renderDlg(){const m=AUTH.mode,dr=AUTH.dr;let h="";dlg.className=m=="onb
  else if(m=="signup")h=`<h3>Create your account</h3>${demo}<label for="ac-name">First name</label><input type="text" id="ac-name" placeholder="Alex" value="${esc(AUTH.name||"")}"><br><br><label for="ac-email">Email</label><input type="text" id="ac-email" placeholder="you@email.com" autocomplete="email" value="${esc(AUTH.email||"")}">${err}${ACCT?`<p class="mut" style="font-size:13px">This browser already has a demo account (${esc(ACCT.email)}). Creating a new one replaces it.</p>`:""}<div class="row" style="margin-top:8px"><button class="btn" data-ac="dosignup">Create account</button><button class="btn dk" data-ac="tosignin">I have an account</button><button class="pill" data-ac="close">Cancel</button></div>`;
  else{const s=AUTH.step,dots=`<div class="dots">${[1,2,3].map(i=>`<i class="${i<=s?"on":""}"></i>`).join("")}</div>`;let body="",nxt="Continue",dis=false;
   if(s==1){body=`<h3>Where do you fly from?</h3><p class="mut">Your home base is the starting point for flights in every itinerary.</p><label for="ob-city">Home city</label><input type="text" id="ob-city" list="cities" placeholder="Start typing — e.g. Chicago" value="${esc(dr.home.city)}" autocomplete="off">${cityList}<br><br><label for="ob-code">Airport(s) <span class="mut">(optional)</span></label><input type="text" id="ob-code" placeholder="e.g. ORD, MDW" value="${esc(dr.home.code)}"><p class="mut" style="font-size:13px">Don’t see your city? Type it anyway and add your airport code.</p>${err}`}
-  else if(s==2)body=`<h3>Who do you root for?</h3><p class="mut">Pick your favorite teams — we’ll keep their away games one tap away. <b>${dr.teams.length}</b> selected</p>${chipsTeams(dr.teams,"oteam")}<p class="mut" style="font-size:13px">Demo includes the teams with sample fixtures; more are coming.</p>`;
+  else if(s==2)body=`<h3>Who do you root for?</h3><p class="mut">Search for your favorite teams — every NFL team is here. Pick up to ${MAXT}; we’ll keep their next away games one tap away. <b>${dr.teams.length} of ${MAXT}</b> picked</p>${teamPicker("oteam",AUTH.tq)}${err}`;
   else{body=`<h3>How do you like to travel?</h3><p class="mut">Choose exactly three. <b>${dr.ints.length} of 3</b> chosen</p>${chipsInts(dr.ints,"oint")}${err}`;nxt="Finish";dis=dr.ints.length!=3}
   h=`${dots}${body}<div class="row" style="margin-top:18px">${s>1?`<button class="pill" data-ac="oback">Back</button>`:""}<button class="btn ${dis?"off":""}" data-ac="onext">${nxt}</button><button class="pill" data-ac="oskip">${s==3?"Skip for now":"Skip"}</button></div>`}
  dlg.innerHTML=h;if(!dlg.open)dlg.showModal()}
-function openAuth(mode){AUTH.err="";AUTH.mode=mode;if(mode=="onb"){AUTH.step=1;const a=ACCT||{};AUTH.dr={home:{city:(a.home&&a.home.city)||"",code:(a.home&&a.home.code)||""},teams:[...(a.teams||[])],ints:[...(a.interests||[])]}}renderDlg()}
+function openAuth(mode){AUTH.err="";AUTH.tq="";AUTH.mode=mode;if(mode=="onb"){AUTH.step=1;const a=ACCT||{};AUTH.dr={home:{city:(a.home&&a.home.city)||"",code:(a.home&&a.home.code)||""},teams:[...(a.teams||[])],ints:[...(a.interests||[])]}}renderDlg()}
 function saveDraft(done){if(!ACCT)return;const d=AUTH.dr;ACCT.home=d.home.city.trim()?{city:d.home.city.trim(),code:d.home.code.trim().toUpperCase()}:null;ACCT.teams=[...d.teams];ACCT.interests=[...d.ints];if(done)ACCT.onboarded=true;persist()}
 function finishOnb(){saveDraft(true);dlg.close();applyDefaults();hdr();go("/");render()}
 function setSigned(v){SIGNED=v;Store.sess(v);hdr()}
@@ -142,18 +157,19 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-ac]");if(!
   ACCT={name:nm,email:em,home:null,teams:[],interests:[],onboarded:false,created:Date.now()};persist();setSigned(true);openAuth("onb");render()}
  else if(a=="resume"){openAuth("onb")}
  else if(a=="signout"){setSigned(false);go("/");render()}
- else if(a=="oteam"){toggle(dr.teams,v,6)}
+ else if(a=="oteam"){AUTH.err=toggle(dr.teams,v,MAXT)?"":`You can pick up to ${MAXT} teams — remove one first.`}
  else if(a=="oint"){if(!toggle(dr.ints,v,3)){AUTH.err="You can pick three — tap one to deselect it first.";}else AUTH.err=""}
  else if(a=="onext"){if(AUTH.step==1){if(!dr.home.city.trim()){AUTH.err="Tell us your home city (or tap Skip).";return renderDlg()}AUTH.err="";saveDraft();AUTH.step=2}else if(AUTH.step==2){saveDraft();AUTH.step=3}else{if(dr.ints.length!=3){AUTH.err="Choose exactly three.";return renderDlg()}return finishOnb()}}
  else if(a=="oskip"){if(AUTH.step<3){saveDraft();AUTH.step++}else return finishOnb()}
  else if(a=="oback"){AUTH.step--;AUTH.err=""}
- else if(a=="myteam"){const g=GAMES.find(x=>x.team==v);if(g){P.sport=g.sport;P.gid=g.id;render()}return}
- else if(a=="pteam"){if(ACCT){toggle(ACCT.teams,v,6);persist();re()}return}
+ else if(a=="myteam"){const g=GAMES.find(x=>x.team==v),tm=ALL_TEAMS.find(x=>x.n==v);if(tm){P.sport=tm.s;P.team=v;P.gid=g?g.id:null;render()}return}
+ else if(a=="pteam"){if(ACCT){ACCT.teams=ACCT.teams||[];PF.thint=toggle(ACCT.teams,v,MAXT)?"":`You can pick up to ${MAXT} teams — remove one first.`;persist();re()}return}
  else if(a=="pint"){if(ACCT){const ok=toggle(ACCT.interests,v,3);PF.hint=ok?"":"You can pick three — deselect one first.";persist();re()}return}
  else if(a=="delacct"){if(!PF.del){PF.del=true;re();return}ACCT=null;Store.save(null);setSigned(false);PF={};go("/");render();return}
  if(["oteam","oint","onext","oskip","oback"].includes(a))renderDlg()});
 document.addEventListener("input",e=>{const i=e.target.id,v=e.target.value;
- if(i=="ob-city"){AUTH.dr.home.city=v;const c=cityCodes(v),cd=document.getElementById("ob-code");if(c&&cd&&(!AUTH.dr.home.code||AUTH.dr.home.codeAuto)){cd.value=c;AUTH.dr.home.code=c;AUTH.dr.home.codeAuto=true}}
+ if(i=="tq"){const act=e.target.dataset.act;if(act=="oteam")AUTH.tq=v;else PF.tq=v;const r=document.getElementById("tq-res");if(r){r.innerHTML=teamResults(act,v);r.scrollTop=0}}
+ else if(i=="ob-city"){AUTH.dr.home.city=v;const c=cityCodes(v),cd=document.getElementById("ob-code");if(c&&cd&&(!AUTH.dr.home.code||AUTH.dr.home.codeAuto)){cd.value=c;AUTH.dr.home.code=c;AUTH.dr.home.codeAuto=true}}
  else if(i=="ob-code"){AUTH.dr.home.code=v;AUTH.dr.home.codeAuto=false}});
 document.addEventListener("change",e=>{const i=e.target.id,v=e.target.value;if(!ACCT)return;
  if(i=="pf-city"){ACCT.home={city:v.trim(),code:ACCT.home&&ACCT.home.code||""};const c=cityCodes(v);if(c&&!ACCT.home.code){ACCT.home.code=c}if(!v.trim())ACCT.home=null;persist();re()}
@@ -163,7 +179,7 @@ pages["/profile"]=()=>{if(!SIGNED||!ACCT)return`<div class="wrap pg"><h2>My prof
  const A=ACCT,h=A.home||{city:"",code:""};
  return`<div class="wrap pg"><span class="tag">DEMO PROFILE · SAVED IN THIS BROWSER</span><h2 style="margin-top:8px">Hi, ${esc(A.name)}</h2><p class="mut">${esc(A.email)} · changes save automatically and personalize every itinerary you build.</p>
  <div class="card cb sec"><h3>Home base</h3><p class="mut">Flights in your itineraries start here.</p><div class="two"><div><label for="pf-city">Home city</label><input type="text" id="pf-city" list="cities" value="${esc(h.city)}" placeholder="e.g. Chicago">${cityList}</div><div><label for="pf-code">Airport(s)</label><input type="text" id="pf-code" value="${esc(h.code)}" placeholder="e.g. ORD, MDW"></div></div></div>
- <div class="card cb sec"><h3>Favorite teams</h3><p class="mut">Up to six. These power “Your teams’ away games” and quick-pick trip planning.</p>${chipsTeams(A.teams||[],"pteam")}</div>
+ <div class="card cb sec"><h3>Favorite teams</h3><p class="mut">Up to ${MAXT} — <b>${(A.teams||[]).length} of ${MAXT}</b> picked. These power “Your teams’ away games” and quick-pick trip planning.</p>${teamPicker("pteam",PF.tq)}<div class="mut" style="color:#d62828;min-height:22px;margin-top:8px">${esc(PF.thint||"")}</div></div>
  <div class="card cb sec"><h3>Travel interests</h3><p class="mut">Choose three — <b>${(A.interests||[]).length} of 3</b> chosen. They shape your default travel style and the activities and restaurants we pick.</p>${chipsInts(A.interests||[],"pint")}<div class="mut" style="color:#d62828;min-height:22px;margin-top:8px">${esc(PF.hint||"")}</div></div>
  <div class="sub" style="margin-top:22px"><div class="row"><button class="btn" data-ac="myplan" onclick="applyDefaults();go('/plan')">Plan a trip for my team</button><button class="btn dk" data-ac="signout">Sign Out</button></div><button class="pill" data-ac="delacct">${PF.del?"Click again to confirm deleting this demo account":"Delete demo account"}</button></div></div>`};
 
@@ -181,7 +197,7 @@ else if("demo"in d)demo();
 else if(d.game){const g=GAMES.find(x=>x.id==d.game);P.sport=g.sport;P.gid=g.id;go("/plan");render()}
 else if(d.dest){const g=GAMES.find(x=>x.city==d.dest);if(g){P.sport=g.sport;P.gid=g.id;}go("/plan");render()}
 else if(d.filt){filt=d.filt;render()}
-else if(d.sport){P.sport=d.sport;P.gid=GAMES.find(g=>g.sport==d.sport).id;render()}
+else if(d.sport){const g=GAMES.find(g=>g.sport==d.sport);P.sport=d.sport;P.gid=g?g.id:null;P.team=g?g.team:null;render()}
 else if(d.style){P.style=d.style;P.st=1;render()}
 else if("build"in d){T=await Svc.build(P);go("/trip");render()}
 else if(d.ask)ask(d.ask)
@@ -189,7 +205,7 @@ else if("send"in d){const q=document.getElementById("q");ask(q.value)}
 else if("save"in d){TRIPS.push(structuredClone(T));t.textContent="Saved ✓"}
 else if(d.view){T=structuredClone(TRIPS[d.view]);go("/trip");render()}
 else if(d.del){TRIPS.splice(d.del,1);render()}});
-document.addEventListener("change",e=>{const i=e.target.id;if(i=="team"){P.gid=GAMES.find(g=>g.team==e.target.value).id;render()}else if(i=="gid")P.gid=+e.target.value;else if(i=="days")P.days=+e.target.value});
+document.addEventListener("change",e=>{const i=e.target.id;if(i=="team"){const g=GAMES.find(g=>g.team==e.target.value);P.team=e.target.value;P.gid=g?g.id:null;render()}else if(i=="gid")P.gid=+e.target.value;else if(i=="days")P.days=+e.target.value});
 document.addEventListener("input",e=>{if(e.target.id=="budget"){P.budget=+e.target.value;bv.textContent=$(P.budget)}});
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="q")ask(e.target.value)});
 render();
