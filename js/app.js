@@ -10,9 +10,10 @@ const tier={flight:best(FL.map(f=>f[1]),B*share.flight),hotel:best(cat.hot.map(h
 const Q=x=>x.q==null?7:x.q,top=a=>[...a].sort((x,y)=>Q(y)-Q(x)||y.p-x.p);
 const actCap=Math.max(20,B*.03),by=(a,t)=>[...a].sort((x,y)=>((y.t.includes(t)?20:0)+(y.p<=actCap?15:0)+Q(y))-((x.t.includes(t)?20:0)+(x.p<=actCap?15:0)+Q(x)));
 const meal=Math.max(15,B*.025),luxCap=B*.05;
-let food=lux&&B>=2000?top(cat.rest.filter(r=>r.t=="lux"&&r.p<=luxCap)).slice(0,2):[];
-food=[...food,...top(cat.rest.filter(r=>r.p<=meal*1.25&&!food.includes(r)&&(lux||r.t!="lux")))].slice(0,4);
-if(food.length<4)food=[...food,...[...cat.rest].filter(r=>!food.includes(r)).sort((a,b)=>a.p-b.p)].slice(0,4);
+/* As many restaurants as the trip has meal slots for (3 on a 2-day trip), and no more dinner-only places than nights. */
+const nF=P.days==2?3:4,dOnly=r=>(r.m||(r.t=="lux"?"d":"ld"))=="d",luxPicks=lux&&B>=2000?top(cat.rest.filter(r=>r.t=="lux"&&r.p<=luxCap)).slice(0,2):[];
+const food=[];for(const r of [...luxPicks,...top(cat.rest.filter(r=>r.p<=meal*1.25&&(lux||r.t!="lux"))),...[...cat.rest].sort((a,b)=>a.p-b.p)]){
+ if(food.length>=nF)break;if(food.includes(r)||(dOnly(r)&&food.filter(dOnly).length>=nights))continue;food.push(r)}
 return{g,days:P.days,budget:B,style:P.style,cat,tier,food,acts:by(cat.act,w).slice(0,3),chat:[{a:1,t:"Hi! I’m your AWAYDAY concierge (demo). Tell me what to change and I’ll update only that part (and the budget). Say “undo” to step back."}],flash:[]}},
 concierge:(T,q)=>Concierge.run(T,q)};
 function fitBudget(T){const B=T.budget;if(total(T)>B)Concierge.fit(T,B,["hotel","ticket","food","flight","acts"]);

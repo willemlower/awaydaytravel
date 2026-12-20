@@ -112,3 +112,20 @@ const QUAL={"Johnny’s Po-Boys":8,"Verti Marte":8,"Willie Mae’s Scotch House"
 /* Stadium extras for the original guides that also host NFL games. */
 [["Las Vegas",null],["Denver",A("Empower Field at Mile High stadium tour","Broncos locker room & Ring of Fame",30,8,"sport")],["Miami",A("Hard Rock Stadium tour","Dolphins locker room & field",30,7,"sport")],["Los Angeles",A("SoFi Stadium tour","The NFL’s most futuristic stadium",35,8,"sport")],["Boston",A("Patriot Place & Patriots Hall of Fame","Six Super Bowl trophies, by Gillette",25,8,"sport")]].forEach(([c,a])=>{if(a&&CITY[c]&&!CITY[c].act.some(x=>x.n==a.n))CITY[c].act.push(a)});
 Object.values(CITY).forEach(c=>[...c.rest,...c.act].forEach(x=>{if(x.q==null)x.q=QUAL[x.n]||7}));
+/* Which meals each restaurant actually serves: b = breakfast/brunch, l = lunch, d = dinner, s = coffee/dessert stop.
+   The daily schedule only puts a restaurant in a matching slot. Unlisted: fine dining = dinner only, others = lunch or dinner. */
+const MEALS={"Johnny’s Po-Boys":"l","Café du Monde":"bs","Dooky Chase’s":"l","Commander’s Palace":"ld","Galatoire’s":"ld",
+"Enriqueta’s Sandwich Shop":"bl","Versailles":"bld","Zak the Baker":"bl","Café La Trova":"d","El Exquisito":"bl","Joe’s Stone Crab":"ld",
+"Hash House A Go Go":"bl","Peppermill Restaurant":"bld","Denver Biscuit Company":"bl","Work & Class":"d","Tamales by La Casita":"bl","Rosenberg’s Bagels":"bl","Sam’s No. 3":"bld",
+"Boston Public Market":"bl","Mike & Patty’s":"bl","Mike’s Pastry":"s","La Segunda Central Bakery":"bl","Datz":"bld",
+"Dishoom":"bld","Borough Market":"bl","Beigel Bake, Brick Lane":"bld","Sweetings":"l","Rules":"ld","Philippe the Original":"bld","Grand Central Market":"bld","Langer’s Deli":"l",
+"Sophia’s Restaurant":"bl","Toutant":"d","Federal Donuts & Chicken":"bl","Tommy DiNic’s":"l","John’s Roast Pork":"l","South Philly Barbacoa":"bl","Kalaya":"d",
+"Hinterland Restaurant & Brewery":"d","Pancake Pantry":"bl","Biscuit Love":"bl","Rolf and Daughters":"d","Russ & Daughters Cafe":"bl","Gramercy Tavern":"ld","Le Bernardin":"ld",
+"Pamela’s Diner":"bl","Apteka":"d","Call Your Mother Deli":"bl","Ellē":"bld","Compass Rose":"d","Old Ebbitt Grill":"bld","Leah & Louise":"d",
+"Tacos Tierra Caliente":"bld","Lankford Grocery":"bl","Matt’s Big Breakfast":"bl","Welcome Diner":"bld","Little Miss BBQ":"l","Bacanora":"d",
+"Al’s Breakfast":"b","Hell’s Kitchen":"bl","Young Joni":"d","Town Topic Hamburgers":"bld","Kasama":"bl","Girl & the Goat":"d","Avec":"d",
+"Piroshky Piroshky":"bl","Paseo":"l","Pike Place Chowder":"l","Kedai Makan":"d","Tilikum Place Café":"bld","The Walrus and the Carpenter":"d",
+"Shapiro’s Delicatessen":"bld","Milktooth":"b","Bluebeard":"d","Delbar":"d","Attman’s Delicatessen":"l","Faidley’s Seafood":"l","The Food Market":"d",
+"Pecan Lodge":"l","Tei-An":"d","Selden Standard":"d","Leila":"d","Graeter’s Ice Cream":"s","Camp Washington Chili":"bld","Findlay Market":"bl","Taste of Belgium":"bld","Sotto":"d",
+"Metro Diner":"bl","Taverna":"d","Orsay":"d","West Side Market":"bl","Slyman’s":"bl","Larder":"l","Tartine Bakery":"bl","Brenda’s French Soul Food":"bld","Swan Oyster Depot":"l","Mister Jiu’s":"d"};
+Object.values(CITY).forEach(c=>c.rest.forEach(x=>{if(MEALS[x.n])x.m=MEALS[x.n]}));

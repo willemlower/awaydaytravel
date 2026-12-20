@@ -10,12 +10,24 @@ const DUR={NFL:195,NBA:150,NHL:150,MLB:180,Soccer:120},r15=m=>Math.round(m/15)*1
 function plan(T){const g=T.g;let K=g.km,tba=false;if(K==null){const m=/(\d{1,2}):(\d{2})\s*(AM|PM)/.exec(g.date||"");if(m)K=(m[1]%12+(m[3]=="PM"?12:0))*60+ +m[2];else{K=13*60;tba=true}}
  const end=K+(DUR[g.sport]||180),after=Math.max(19*60,r15(end+45)),preD=f15(K-135),night=after>21*60&&(17*60-preD)<(after-20*60),D=night?preD:after,pre=night?K-60:K-120;
  return{K,end,D,pre,night,tba}}
+/* Meal fit: a restaurant only goes in a slot for a meal it serves (see MEALS in guides.js). */
+const MK={Breakfast:"b",Brunch:"b",Lunch:"l",Dinner:"d","Early dinner":"d","Late bite":"d","Dinner (alternative)":"d","Coffee & dessert":"s"};
+const meals=f=>f&&f.m||((f&&f.t||"").includes("lux")?"d":"ld"),fits=(f,lab)=>lab=="Coffee & dessert"?/[sl]/.test(meals(f)):meals(f).includes(MK[lab]||"d");
+const bfastSpot=f=>{const m=meals(f);return m=="bs"||(/^b/.test(m)&&m!="bld")};
+const byName=(T,n)=>T.food.find(f=>f.n==n)||T.cat.rest.find(f=>f.n==n);
+const isBf=x=>/^(Breakfast|Brunch)$/.test(x.c||"");
+/* Take a restaurant out of the schedule; a breakfast slot goes back to "breakfast at the hotel". */
+const vacate=(d,pred)=>{d.items=d.items.flatMap(y=>pred(y)?(isBf(y)?[{t:y.t,k:"bfast",c:y.c,new:true}]:[]):[y])};
+function assign(T,days,used){const slots=[];days.forEach(d=>d.items.forEach(x=>{if(x.k=="openmeal")slots.push(x)}));
+ const pref=f=>{const m=meals(f);if(m=="s")return["s"];if(bfastSpot(f))return["b","l","s","d"];if(m.includes("l")&&m.includes("d"))return(f.t=="lux"||f.p>=40?["d","l"]:["l","d"]).concat(m.includes("b")?["b"]:[]);return["d","l","b","s"]};
+ for(const f of [...T.food].sort((a,b)=>meals(a).length-meals(b).length||b.p-a.p)){if(used.food.has(f.n))continue;
+  for(const k of pref(f).filter(k=>meals(f).includes(k))){const s=slots.find(x=>x.k=="openmeal"&&MK[x.c]==k&&(k!="b"||bfastSpot(f)||x.c=="Brunch"));if(s){s.k="food";s.n=f.n;used.food.add(f.n);break}}}}
 const blocked=(T,i,m)=>{if(i!=gd(T))return false;const p=plan(T);return m>p.pre-60&&m<p.end+30};
 function win(T,i){if(i==L(T))return[8*60,11*60];if(i==0)return[15*60,22*60];if(i==gd(T))return[10*60,22*60];return[10*60,22*60]}
 function build(T){const g=T.g,D=T.days,G=gd(T),last=L(T),days=[],used={acts:new Set(),food:new Set()};
  const take=(k,pref)=>{const l=T[k].filter(y=>!used[k].has(y.n)),x=(pref&&l.find(y=>pref.test((y.n+" "+y.d).toLowerCase())))||l[0];if(x)used[k].add(x.n);return x};
  const A=t=>{const a=take("acts");return a?{t,k:"acts",n:a.n}:{t,k:"free"}};
- const F=(t,c)=>{const f=take("food",/breakfast|brunch|cafe|café|bakery|beignet|bagel|coffee|biscuit|pastry/.test(c.toLowerCase())?/cafe|café|bakery|beignet|bagel|coffee|biscuit|pastry|brunch/:null);return f?{t,k:"food",c,n:f.n}:{t,k:"openmeal",c}};
+ const F=(t,c)=>({t,k:"openmeal",c});/* meal slots are filled by assign() so each restaurant lands at a meal it serves */
  for(let i=0;i<D;i++){let it=[];
   if(i==0&&G!=0)it.push({t:"10:00",k:"fixed",x:`Fly ${g.from} → ${g.city}`},{t:"14:00",k:"in"},A("15:30"),F("19:00","Dinner"));
   else if(i==G){const p=plan(T);let start=8*60;
@@ -28,7 +40,8 @@ function build(T){const g=T.g,D=T.days,G=gd(T),last=L(T),days=[],used={acts:new 
   else if(i==last)it.push(F("09:30","Brunch"),{t:"12:00",k:"out"},{t:"15:00",k:"fixed",x:`Fly ${g.city} → ${g.from}`});
   else it.push(A("10:00"),F("13:00","Lunch"),{t:"16:00",k:"free"},F("20:00","Dinner"));
   sortD({items:it});days.push({items:it})}
- days.forEach(d=>{d.items=d.items.filter(x=>x.k!="openmeal")});T.sched=days;
+ assign(T,days,used);
+ days.forEach(d=>{d.items=d.items.filter(x=>x.k!="openmeal"||isBf(x)).map(x=>x.k=="openmeal"?{t:x.t,k:"bfast",c:x.c}:x)});T.sched=days;
  for(const k of["acts","food"])for(const x of T[k])if(!used[k].has(x.n))insert(T,k,x);
  T.sched.forEach(d=>d.items.forEach(x=>x.new=false));return days}
 function gapOk(d,m,gap){return d.items.every(x=>Math.abs(mm(x.t)-m)>=gap)}
@@ -40,24 +53,36 @@ function insertAct(T,item){const night=(item.t||"").includes("night"),S=T.sched;
  for(const i of order){const[lo,hi]=win(T,i);for(const tm of times){const m=mm(tm);if(m<lo||m>hi||blocked(T,i,m)||!gapOk(S[i],m,60))continue;S[i].items.push({t:tm,k:"acts",n:item.n,new:true});sortD(S[i]);return`${item.n} → Day ${i+1}, ${tm}`}}
  const i=Math.min(1,S.length-1);S[i].items.push({t:"16:00",k:"acts",n:item.n,new:true});sortD(S[i]);return`${item.n} → Day ${i+1}, 16:00`}
 function insertFood(T,item){const S=T.sched;
- for(let i=0;i<S.length;i++){const x=S[i].items.find(y=>y.k=="openmeal");if(x){x.k="food";x.n=item.n;x.new=true;return`${item.n} → Day ${i+1}, ${x.c.toLowerCase()} ${x.t}`}}
- const tpl=[["Dinner","19:30"],["Lunch","13:00"],["Brunch","09:30"],["Breakfast","09:00"],["Coffee & dessert","16:30"]];
- for(const[lab,tm]of tpl)for(let i=0;i<S.length;i++){const m=mm(tm);
-  if((lab=="Brunch")!=(i==L(T)))continue;if(i==0&&m<12*60)continue;if(blocked(T,i,m))continue;
-  if(S[i].items.some(x=>(x.k=="food"||x.k=="openmeal")&&(x.c==lab||(lab=="Breakfast"&&x.c=="Brunch"))))continue;if(!gapOk(S[i],m,45))continue;
-  S[i].items.push({t:tm,k:"food",c:lab,n:item.n,new:true});sortD(S[i]);return`${item.n} → Day ${i+1}, ${lab.toLowerCase()} ${tm}`}
- const i=Math.min(1,S.length-1);S[i].items.push({t:"16:30",k:"food",c:"Coffee & dessert",n:item.n,new:true});sortD(S[i]);return`${item.n} → Day ${i+1}, 16:30`}
+ const put=(i,x,lab)=>{x.k="food";x.n=item.n;x.new=true;if(lab)x.c=lab;return`${item.n} → Day ${i+1}, ${x.c.toLowerCase()} ${x.t}`};
+ // 1) a breakfast place replaces a "breakfast at the hotel"; 2) an open slot for a meal it serves
+ if(meals(item).includes("b"))for(let i=0;i<S.length;i++){const x=S[i].items.find(y=>y.k=="bfast"&&(bfastSpot(item)||y.c=="Brunch"));if(x&&(bfastSpot(item)||!["Dinner","Lunch"].some(l=>fits(item,l)&&S.some((d,j)=>j!=L(T)&&!d.items.some(z=>z.k=="food"&&MK[z.c]==MK[l])))))return put(i,x)}
+ for(let i=0;i<S.length;i++){const x=S[i].items.find(y=>y.k=="openmeal"&&fits(item,y.c));if(x)return put(i,x)}
+ // 3) a new lunch / dinner / dessert slot on a day that doesn't have one yet
+ const add=(lab,only)=>{for(let i=0;i<S.length;i++){const last=i==L(T),tm=lab=="Lunch"&&(last||i==0&&gd(T)!=0)?"12:45":lab=="Lunch"?"13:00":lab=="Dinner"?"19:30":"16:30",m=mm(tm);
+   if((last&&lab!="Lunch")||(i==0&&m<12*60)||blocked(T,i,m))continue;/* last day: lunch after checkout, before the flight */
+   if(S[i].items.some(x=>(x.k=="food"||x.k=="openmeal")&&MK[x.c]==MK[lab]))continue;if(!gapOk(S[i],m,45))continue;
+   S[i].items.push({t:tm,k:"food",c:lab,n:only.n,new:true});sortD(S[i]);return`${only.n} → Day ${i+1}, ${lab.toLowerCase()} ${tm}`}return null};
+ for(const lab of["Dinner","Lunch","Coffee & dessert"])if(fits(item,lab)){const r=add(lab,item);if(r)return r}
+ // 4) dinner-only and every dinner is taken: move a dinner restaurant that also does lunch over to lunch
+ if(fits(item,"Dinner"))for(let i=0;i<S.length;i++)for(const x of S[i].items){const o=x.k=="food"&&MK[x.c]=="d"&&byName(T,x.n);
+  if(o&&fits(o,"Lunch")&&add("Lunch",o)){const r=put(i,x);return r+` (${o.n} moved to lunch)`}}
+ // 5) nowhere it fits: list it as an alternative for an existing meal of the right kind
+ for(const lab of["Dinner","Lunch","Breakfast"].filter(l=>fits(item,l)))for(let i=0;i<S.length;i++){const x=S[i].items.find(y=>(y.k=="food"||y.k=="bfast")&&MK[y.c]==MK[lab]);
+  if(x){S[i].items.push({t:x.t,k:"food",c:lab+" (alternative)",n:item.n,new:true});sortD(S[i]);return`${item.n} → Day ${i+1}, alternative ${lab.toLowerCase()} option at ${x.t}`}}
+ const i=fits(item,"Lunch")?L(T):0,lab=fits(item,"Lunch")?"Lunch":"Dinner",tm=lab=="Lunch"?"12:45":"19:00";
+ S[i].items.push({t:tm,k:"food",c:lab,n:item.n,new:true});sortD(S[i]);return`${item.n} → Day ${i+1}, ${lab.toLowerCase()} ${tm}`}
 const insert=(T,k,item)=>k=="acts"?insertAct(T,item):insertFood(T,item);
 function sync(T,b){const log=[],S=T.sched;
  if(b.days!=T.days){build(T);return[`schedule re-laid out for ${T.days} days`]}
  for(const k of["food","acts"]){const o=b[k].map(x=>x.n),nn=T[k].map(x=>x.n),rem=o.filter(n=>!nn.includes(n)),add=nn.filter(n=>!o.includes(n)),m=Math.min(rem.length,add.length);
-  for(let i=0;i<m;i++){let c=0;T.sched.forEach((d,di)=>d.items.forEach(x=>{if(x.k==k&&x.n==rem[i]){x.n=add[i];x.new=true;c++;log.push(`Day ${di+1}, ${x.t}: ${rem[i]} → ${add[i]}`)}}));
-   if(!c)log.push(insert(T,k,T[k].find(y=>y.n==add[i])))}
-  for(let i=m;i<rem.length;i++)T.sched.forEach((d,di)=>{d.items=d.items.filter(x=>{if(x.k==k&&x.n==rem[i]){log.push(`removed ${rem[i]} from Day ${di+1}, ${x.t}`);return false}return true})});
+  for(let i=0;i<m;i++){let c=0;const nu=T[k].find(y=>y.n==add[i]);
+   T.sched.forEach((d,di)=>d.items.forEach(x=>{if(x.k==k&&x.n==rem[i]&&(k!="food"||fits(nu,x.c.replace(" (alternative)",""))&&(!isBf(x)||bfastSpot(nu)))){x.n=add[i];x.new=true;c++;log.push(`Day ${di+1}, ${x.t}: ${rem[i]} → ${add[i]}`)}}));
+   if(!c){T.sched.forEach(d=>vacate(d,x=>x.k==k&&x.n==rem[i]));log.push(insert(T,k,nu))}}
+  for(let i=m;i<rem.length;i++)T.sched.forEach((d,di)=>vacate(d,x=>{const h=x.k==k&&x.n==rem[i];if(h)log.push(`removed ${rem[i]} from Day ${di+1}, ${x.t}`);return h}));
   for(let i=m;i<add.length;i++)log.push(insert(T,k,T[k].find(y=>y.n==add[i])))}
  if(b.hn!=hotel(T).n){S.forEach(d=>d.items.forEach(x=>{if(x.k=="in"||x.k=="out")x.new=true}));log.push(`hotel check-in/out now ${hotel(T).n}`)}
  return log}
-function text(T,x){return x.k=="food"?`${x.c} · ${x.n}`:x.k=="acts"?x.n:x.k=="free"?"Free time & exploring":x.k=="openmeal"?`${x.c} — open (ask the concierge to add a spot)`:x.k=="in"?`Check in at ${hotel(T).n}`:x.k=="out"?`Check out of ${hotel(T).n}`:x.k=="game"?`GAME TIME: ${T.g.team} at ${T.g.opp}${plan(T).tba?" (kickoff time TBA — planned as an afternoon game)":""}`:x.x}
+function text(T,x){const h=hotel(T);return x.k=="bfast"?(/breakfast/i.test(h.d)?`${x.c} at ${h.n} (included)`:`${x.c} · coffee & something simple at ${h.n} or a café nearby`):x.k=="food"?`${x.c} · ${x.n}`:x.k=="acts"?x.n:x.k=="free"?"Free time & exploring":x.k=="openmeal"?`${x.c} — open (ask the concierge to add a spot)`:x.k=="in"?`Check in at ${hotel(T).n}`:x.k=="out"?`Check out of ${hotel(T).n}`:x.k=="game"?`GAME TIME: ${T.g.team} at ${T.g.opp}${plan(T).tba?" (kickoff time TBA — planned as an afternoon game)":""}`:x.x}
 const WDN=["friday","saturday","sunday","monday","tuesday"];
 const fmt=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const t12=m=>{const h=Math.floor(m/60),mi=m%60;return((h%12)||12)+(mi?":"+String(mi).padStart(2,"0"):"")+" "+(h<12?"AM":"PM")};
@@ -91,6 +116,7 @@ function valid(T,di,m,x){const last=di==L(T),first=di==0,g=gd(T)==di,S=T.sched,c
  if(m<420)return"that’s earlier than 7:00 AM";if(m>1410)return"that’s later than 11:30 PM";
  if(last&&m>11*60+15)return`Day ${di+1} is your travel day — you check out at 12:00 and fly at 15:00, so events need to finish before about 11:15`;
  if(first&&m<mm(ci)+(meal?-90:30))return`Day 1 is your arrival day — you check in at ${t12(mm(ci))}`;
+ if(meal){const f=byName(T,x.n),lb=mealLabel(m,last);if(f&&!fits(f,lb))return`${x.n} doesn’t serve ${lb=="Coffee & dessert"?"food at that hour":lb.toLowerCase()}`}
  if(g){const p=plan(T);if(x.k=="fixed"&&m>=p.K)return`the pregame has to happen before the ${t12(p.K)} kickoff`;
   if(x.k!="fixed"&&m>p.pre-30&&m<p.end+30)return`Day ${di+1} is game day — the pregame (${t12(p.pre)}) and the game (${t12(p.K)}–${t12(p.end)}) fill that window`}return null}
 const gapEx=(d,m,gap,x)=>d.items.every(y=>y===x||Math.abs(mm(y.t)-m)>=gap);
@@ -128,9 +154,9 @@ function tryRemove(T,raw){const c=String(raw).toLowerCase();if(!/\b(remove|delet
  const{R,f}=resolveFor(T,P,"remove");if(!f.length){if(!P.tokens.length&&(R.sd!=null||R.sc))return{done:[],notes:[`I couldn’t find an event ${R.sc?"around that time ":""}${R.sd!=null?"on Day "+(R.sd+1):"in your schedule"}`],asks:[]};return null}if(f.length>1)return pickMsg(T,f,"remove");
  const r=f[0],x=r.x;if(immovable(x))return{done:[],notes:[`${text(T,x)} is fixed — flights, hotel check-in/out and the game can’t be removed (ask me to change the hotel or the trip length instead)`],asks:[]};
  let extra="";const nm=x.n;
- if(x.k=="acts"||x.k=="food"){const k=x.k,it=T[k].find(y=>y.n==nm);T[k]=T[k].filter(y=>y.n!=nm);T.sched.forEach(d=>{d.items=d.items.filter(y=>!(y.k==k&&y.n==nm))});if(it)extra=` (saves ${$(it.p)})`}
+ if(x.k=="acts"||x.k=="food"){const k=x.k,it=T[k].find(y=>y.n==nm);T[k]=T[k].filter(y=>y.n!=nm);T.sched.forEach(d=>vacate(d,y=>y.k==k&&y.n==nm));if(it)extra=` (saves ${$(it.p)})`}
  else T.sched[r.di].items=T.sched[r.di].items.filter(y=>y!==x);
- return{done:[`removed ${describe(T,{di:r.di,x:{...x,k:x.k=="acts"||x.k=="food"?x.k:x.k}}).replace(/ “.*”$/,"")} ${x.k=="free"?"“Free time & exploring”":"“"+(x.k=="food"?x.c+" · "+x.n:x.k=="acts"?x.n:x.x)+"”"}${extra}`],notes:[],asks:[]}}
+ return{done:[`removed ${describe(T,{di:r.di,x:{...x,k:x.k=="acts"||x.k=="food"?x.k:x.k}}).replace(/ “.*”$/,"")} “${text(T,x)}”${extra}`],notes:[],asks:[]}}
 function info(T,raw){const c=String(raw).toLowerCase();if(!/\b(what|whats|show|list|tell me|display|give me|see)\b/.test(c))return null;if(/\b(add|remove|move|change|swap|replace|cancel|make|push|reschedule|drop|get me)\b/.test(c))return null;
  const P=parse(T,raw);if(!P.o.days.length&&!/\b(schedule|itinerary|agenda)\b/.test(c))return null;
  const ds=P.o.days.length?P.o.days.map(d=>d.di):T.sched.map((d,i)=>i);
