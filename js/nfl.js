@@ -72,8 +72,10 @@ const NFL_GAMES=[
 const nflKick=(iso,tz)=>{const d=new Date(iso),tba=/T05:00(:00)?Z$/.test(iso),o={weekday:"short",month:"short",day:"numeric",timeZone:tba?"America/New_York":tz};
  const day=new Intl.DateTimeFormat("en-US",o).format(d);if(tba)return day+" · time TBA";
  return day+" · "+new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:tz,timeZoneName:"short"}).format(d)};
+/* Kickoff in stadium-local minutes after midnight (null when the NFL hasn't set the time yet). */
+const nflMin=(iso,tz)=>{if(/T05:00(:00)?Z$/.test(iso))return null;const p=new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"numeric",hourCycle:"h23",timeZone:tz}).formatToParts(new Date(iso)),v=t=>+p.find(x=>x.type==t).value;return v("hour")%24*60+v("minute")};
 const NFL_NEXT=(()=>{const now=Date.now(),out=[];Object.keys(NFL_TEAMS).forEach((ab,i)=>{
  const n=NFL_GAMES.filter(x=>x[1]==ab&&new Date(x[0]).getTime()>now).sort((a,b)=>a[0]<b[0]?-1:1)[0];if(!n)return;
  const v=NFL_VENUES[n[3]]||[NFL_TEAMS[n[2]][1],"","America/New_York"];
- out.push({id:100+i,sport:"NFL",team:NFL_TEAMS[ab][0],opp:NFL_TEAMS[n[2]][0],city:v[0],area:v[1],arena:n[3],date:nflKick(n[0],v[2]),kick:n[0],week:n[4],from:NFL_TEAMS[ab][1],real:1})});
+ out.push({id:100+i,sport:"NFL",team:NFL_TEAMS[ab][0],opp:NFL_TEAMS[n[2]][0],city:v[0],area:v[1],arena:n[3],date:nflKick(n[0],v[2]),km:nflMin(n[0],v[2]),kick:n[0],week:n[4],from:NFL_TEAMS[ab][1],real:1})});
  return out.sort((a,b)=>a.kick<b.kick?-1:a.kick>b.kick?1:a.team<b.team?-1:1)})();
