@@ -45,7 +45,9 @@ const PH={
 "sky:London":"images/sky-london.jpg",
 "sky:Los Angeles":"images/sky-los-angeles.jpg"};
 const re=()=>{const y=scrollY;render();scrollTo(0,y)};
-const slotIn=(k,l,s,st)=>PH[k]?`<img src="${PH[k]}" alt="${esc(l)}" loading="lazy"><span class="cap">${esc(l)}</span>`:art(s,st);
+/* NFL city & stadium photos (js/photos.js): real Wikimedia Commons photos, credited in the caption and on #/credits. */
+const PCRED={};PHOTOS.forEach(p=>{if(!PH[p.k])PH[p.k]=p.src;PCRED[p.k]=p});
+const slotIn=(k,l,s,st)=>PH[k]?`<img src="${PH[k]}" alt="${esc(l)}" loading="lazy"><span class="cap">${esc(l)}${PCRED[k]?` · Photo: ${esc(PCRED[k].by)}, ${esc(PCRED[k].lic)}`:""}</span>`:art(s,st);
 const slot=(k,l,s,st,h)=>`<div class="thumb slot"${h?` style="height:${h}px"`:""}>${slotIn(k,l,s,st)}</div>`;
 const gameCard=g=>`<div class="card h">${slot("stad:"+g.arena,"Stadium · "+g.arena,g.id,1)}<div class="cb"><span class="tag">${g.sport} · ${g.real?"WEEK "+g.week+" · NEXT AWAY GAME":"SAMPLE"}</span> ${isFav(g.team)?'<span class="tag" style="background:var(--navy);color:#fff">★ My team</span>':""}<h3 style="margin:8px 0 2px">${g.team} @ ${g.opp.split(" ").pop()}</h3><div class="mut">${g.arena} · ${g.area||g.city}<br>${g.date}</div><br><button class="btn sm" data-game="${g.id}">Plan this trip</button></div></div>`;
 const steps=()=>`<div class="grid steps">${[["Pick your game","Choose your sport, team and an away fixture."],["Tell us your vibe","Set days, budget and travel style — culture, nightlife, luxury, outdoors."],["Get your Awayday","Receive a full itinerary, then chat with the concierge to tweak it."]].map((s,i)=>`<div class="card cb"><div class="n">0${i+1}</div><h3>${s[0]}</h3><p class="mut">${s[1]}</p></div>`).join("")}</div>`;
@@ -214,3 +216,6 @@ document.addEventListener("change",e=>{const i=e.target.id;if(i=="team"){const g
 document.addEventListener("input",e=>{if(e.target.id=="budget"){P.budget=+e.target.value;bv.textContent=$(P.budget)}});
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="q")ask(e.target.value)});
 render();
+pages["/credits"]=()=>`<div class="wrap pg"><h2>Photo credits</h2><p class="mut">NFL city and stadium photos are real photographs from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>, used under the free licenses listed (resized for the web). Other photos were supplied by the site owner.</p>
+<div class="card cb" style="margin-top:16px">${PHOTOS.map(p=>`<div class="it"><div><b>${esc(p.k.replace(/^sky:/,"").replace(/^stad:/,""))}</b> <span class="mut">${p.k.startsWith("sky:")?"skyline":"stadium"}</span><div class="mut">Photo by ${esc(p.by)} · ${p.licUrl?`<a href="${esc(p.licUrl)}" target="_blank" rel="noopener">${esc(p.lic)}</a>`:esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">source</a></div></div></div>`).join("")}</div></div>`;
+if(location.hash=="#/credits")render();
