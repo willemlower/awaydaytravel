@@ -30,4 +30,5 @@ To add a place to the map, add a line to `js/geo.js`: `"City|Exact place name":[
 
 ## Notes
 - Accounts and saved profiles live only in each visitor's own browser (localStorage). There is no real login or database.
+- Saved trips are stored per account in the same browser (localStorage key `ad_trips:<email>`). Signed-in visitors save a trip with the **Save trip** button at the bottom of the itinerary, and see, open, re-save or delete it under **My Trips**. Saving an opened trip updates it instead of adding a copy.
 - Make sure you have the right to use each photo before publishing. Pictures downloaded from the web are often copyrighted. Free-license sources include Unsplash, Pexels and Wikimedia Commons.

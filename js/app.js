@@ -71,7 +71,7 @@ return`<div class="wrap pg"><h2>Build your Awayday</h2><br><div class="form">${m
 const item=(n,d,p,x="")=>`<div class="it ${x}"><div><b>${esc(n)}</b><div class="mut">${esc(d)}</div></div><div class="pr">${p}</div></div>`;
 if(!T.sched)Sched.build(T);const GD=T.days==2?0:1,sch=T.sched.map((d,i)=>`<div class="day"><h4>Day ${i+1}${i==GD?" · Game day":i==0?" · Arrival":i==T.days-1?" · Departure":""}</h4>${d.items.map((x,ii)=>`<b>${x.t}</b><span class="${x.new?"flash":""}${TripMap.has(T,x)?" tm-link":""}"${TripMap.has(T,x)?` data-tmstep="${i}:${ii}" title="Show on the map"`:""}>${esc(Sched.text(T,x))}${x.new?' <span class="tag">NEW</span>':""}</span>`).join("")}</div>`);
 return`<div class="wrap pg"><div class="demo">⚠ Demonstration itinerary — sample data only. Nothing here is real inventory and nothing has been booked.</div>${T.profiled?`<div class="demo" style="background:#0B1F3A12;border-color:var(--navy2)">✓ <b>Tailored to your profile</b>${T.from?` · flying from ${esc(T.from)}${T.fromCode?" ("+esc(T.fromCode)+")":""}`:""}${(T.interests||[]).length?` · interests: ${T.interests.map(esc).join(", ")}`:""}</div>`:""}
-<div class="sub"><div><span class="tag">${T.style} · ${T.days} days</span><h2 style="margin-top:8px">${T.g.team} @ ${T.g.city}</h2></div><div class="row"><button class="btn dk sm" data-go="/plan">Edit preferences</button><button class="btn sm" data-save>Save trip</button></div></div>
+<div class="sub"><div><span class="tag">${T.style} · ${T.days} days</span><h2 style="margin-top:8px">${T.g.team} @ ${T.g.city}</h2></div><div class="row"><button class="btn dk sm" data-go="/plan">Edit preferences</button><button class="btn sm" data-save>${saveLbl()}</button></div></div>
 <div class="lay"><div>
 <div class="sec"><h3>Game & stadium</h3><div class="card"><div class="two" style="gap:0">${slot("stad:"+g.arena,"Stadium · "+g.arena,g.id,1,170)}${slot("sky:"+g.city,"City skyline · "+g.city,g.id+3,0,170)}</div>${item(g.team+" vs "+g.opp,g.arena+", "+(g.area||g.city)+" · "+g.date,g.sport)}</div></div>
 <div class="sec"><h3>Flights & transport</h3><div class="card">${item((T.from||g.from)+(T.fromCode?" ("+T.fromCode+")":"")+" ⇄ "+g.city,FL[T.tier.flight][0]+" · Fri morning out, Sun return (sample)",$(FL[T.tier.flight][1]),fl("flight"))}${item("Local transport","Rideshare + streetcar/transit pass",$(c["Local transport"]))}</div></div>
@@ -82,8 +82,10 @@ return`<div class="wrap pg"><div class="demo">⚠ Demonstration itinerary — sa
 <div class="sec"><h3>Daily schedule</h3><div class="card">${sch.join("")}</div></div>
 ${TripMap.html(T)}
 </div><aside class="side"><div class="card cb"><h3>Estimated total</h3><div style="font:800 46px 'Barlow Condensed';color:var(--or)">${$(tot)}</div><div class="mut">per person · budget ${$(T.budget)}</div><div class="bar"><i style="width:${Math.min(100,tot/T.budget*100)}%"></i></div><div class="mut" style="color:${over>0?"#d62828":"var(--mut)"}">${over>0?"Over budget by "+$(over):$(-over)+" under budget"}</div><br>${Object.entries(c).map(([k,v])=>`<div class="sub" style="font-size:14px;border-top:1px solid var(--line);padding:5px 0"><span>${k}</span><b>${$(v)}</b></div>`).join("")}</div>
-<div class="card"><div class="cb" style="padding-bottom:0"><h3>AI Concierge</h3><span class="mut">Demo rules engine — edits your plan live</span></div><div class="chat" id="chat">${T.chat.map(m=>`<div class="m ${m.a?"a":"u"}">${esc(m.t)}</div>`).join("")}</div><div class="cb"><div class="row" style="margin-bottom:10px">${["Find me a cheaper hotel","Add more local restaurants","Replace an activity with something outdoors","Make only the restaurants more luxurious","Make the trip more luxurious","Reduce the overall budget","Keep the trip under $2,500","Move Day 1 dinner to 8pm","Remove the pregame","Get sideline seats","Undo"].map(q=>`<button class="pill" style="font-size:12px;padding:5px 10px" data-ask="${q}">${q}</button>`).join("")}</div><div class="row" style="flex-wrap:nowrap"><input type="text" id="q" placeholder="e.g. add a seafood restaurant, remove the museum…"><button class="btn" data-send>Send</button></div></div></div></aside></div></div>`},
-"/trips":()=>`<div class="wrap pg"><h2>My trips</h2>${teamsBlock(false)}${TRIPS.length?`<div class="grid">${TRIPS.map((t,i)=>`<div class="card cb"><span class="tag">SAVED · DEMO</span><h3 style="margin:8px 0">${t.g.team} @ ${t.g.city}</h3><p class="mut">${t.days} days · ${$(total(t))} per person</p><button class="btn sm" data-view="${i}">Open</button> <button class="btn dk sm" data-del="${i}">Delete</button></div>`).join("")}</div>`:`<p class="mut">No saved trips yet (they live in memory for this prototype).</p><button class="btn" data-go="/plan">Plan a trip</button> <button class="btn dk" data-demo>Load the Bulls example</button>`}</div>`};
+<div class="card"><div class="cb" style="padding-bottom:0"><h3>AI Concierge</h3><span class="mut">Demo rules engine — edits your plan live</span></div><div class="chat" id="chat">${T.chat.map(m=>`<div class="m ${m.a?"a":"u"}">${esc(m.t)}</div>`).join("")}</div><div class="cb"><div class="row" style="margin-bottom:10px">${["Find me a cheaper hotel","Add more local restaurants","Replace an activity with something outdoors","Make only the restaurants more luxurious","Make the trip more luxurious","Reduce the overall budget","Keep the trip under $2,500","Move Day 1 dinner to 8pm","Remove the pregame","Get sideline seats","Undo"].map(q=>`<button class="pill" style="font-size:12px;padding:5px 10px" data-ask="${q}">${q}</button>`).join("")}</div><div class="row" style="flex-wrap:nowrap"><input type="text" id="q" placeholder="e.g. add a seafood restaurant, remove the museum…"><button class="btn" data-send>Send</button></div></div></div></aside></div>
+<div class="card cb savebar"><div><h3>Happy with this trip?</h3><p class="mut" style="margin:4px 0 0">${SIGNED&&ACCT?(T.sid&&TRIPS.some(x=>x.sid==T.sid)?"This trip is in My Trips. Save again to keep your latest changes.":"Save it to My Trips. You can open it later and keep changing it."):"Sign in to save this trip to My Trips."}</p></div><button class="btn" data-save>${saveLbl()}</button></div></div>`},
+"/trips":()=>{if(!SIGNED||!ACCT)return`<div class="wrap pg"><h2>My trips</h2><p class="mut">Sign in to see the trips you’ve saved.</p><button class="btn" data-auth="Sign In">Sign In</button> <button class="btn dk" data-auth="Get Started">Get Started</button></div>`;
+return`<div class="wrap pg"><h2>My trips</h2>${teamsBlock(false)}${TRIPS.length?`<div class="grid">${TRIPS.map(t=>`<div class="card h">${slot("stad:"+t.g.arena,"Stadium · "+t.g.arena,t.g.id,1)}<div class="cb"><span class="tag">SAVED · DEMO</span><h3 style="margin:8px 0 2px">${esc(t.g.team)} @ ${esc(t.g.city)}</h3><div class="mut">${esc(t.g.date)}<br>${t.days} days · ${esc(t.style)} · ${$(total(t))} per person<br><span style="font-size:13px">Saved ${new Date(t.saved).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span></div><br>${DELQ==t.sid?`<p style="margin:0 0 8px"><b>Delete this trip?</b> This can’t be undone.</p><button class="btn sm" style="background:#d62828" data-delok="${t.sid}">Yes, delete</button> <button class="btn dk sm" data-delno>Keep it</button>`:`<button class="btn sm" data-view="${t.sid}">Open</button> <button class="btn dk sm" data-del="${t.sid}">Delete</button>`}</div></div>`).join("")}</div>`:`<p class="mut">No saved trips yet. Plan a trip, make your changes, then tap <b>Save trip</b> at the bottom of the itinerary.</p><button class="btn" data-go="/plan">Plan a trip</button> <button class="btn dk" data-demo>Load the Bulls example</button>`}</div>`}};
 /* ===== ACCOUNT & PROFILE (demo) =====
    Store = the only place that touches storage. Swap its 3 methods for a real auth + database later. */
 const Store={load(){try{return JSON.parse(localStorage.getItem("ad_acct")||"null")}catch(e){return null}},save(a){try{if(a)localStorage.setItem("ad_acct",JSON.stringify(a));else localStorage.removeItem("ad_acct")}catch(e){}},sess(v){try{if(v===undefined)return localStorage.getItem("ad_sess")=="1";localStorage.setItem("ad_sess",v?"1":"0")}catch(e){}return v}};
@@ -94,6 +96,20 @@ const ISTYLE={"Beachgoer":"Beach & Nightlife","Clubber":"Beach & Nightlife","Foo
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let ACCT=Store.load(),SIGNED=!!ACCT&&Store.sess()===true,AUTH={mode:"signin",step:1,dr:{home:{city:"",code:""},teams:[],ints:[]}},PF={};
 const TEAMS=[...new Set(GAMES.map(g=>g.team))],isFav=t=>!!(SIGNED&&ACCT&&(ACCT.teams||[]).includes(t));
+/* Saved trips: one list per account, kept in this browser (localStorage "ad_trips:<email>"). Swap for a database later. */
+let DELQ=null,PEND=false;
+const Trips={key:e=>"ad_trips:"+e,
+ load(){TRIPS=[];DELQ=null;if(!SIGNED||!ACCT)return;try{TRIPS=JSON.parse(localStorage.getItem(Trips.key(ACCT.email))||"[]")}catch(e){TRIPS=[]}},
+ store(){if(!ACCT)return false;try{localStorage.setItem(Trips.key(ACCT.email),JSON.stringify(TRIPS));return true}catch(e){return false}},
+ drop(email){try{localStorage.removeItem(Trips.key(email))}catch(e){}},
+ save(T){if(!T.sid)T.sid="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);T.saved=Date.now();
+  const c=structuredClone(T);delete c.hist;c.flash=[];if(c.sched)c.sched.forEach(d=>d.items.forEach(x=>x.new=false));
+  const i=TRIPS.findIndex(x=>x.sid==c.sid);if(i>-1)TRIPS[i]=c;else TRIPS.unshift(c);return Trips.store()},
+ del(sid){TRIPS=TRIPS.filter(x=>x.sid!=sid);DELQ=null;Trips.store()}};
+const saveLbl=()=>!SIGNED||!ACCT?"Sign in to save":T&&T.sid&&TRIPS.some(x=>x.sid==T.sid)?"Save changes":"Save trip";
+/* After sign-in: if the visitor tapped Save while signed out, save that trip now and show My Trips. */
+function afterAuth(){if(!PEND||!T)return false;PEND=false;Trips.save(T);go("/trips");render();return true}
+Trips.load();
 const cityCodes=c=>{const m=CITIES.find(x=>x[0].toLowerCase()==String(c).trim().toLowerCase());return m?m[1]:""};
 const persist=()=>Store.save(ACCT);
 function styleFromInts(ints){const n={};(ints||[]).forEach(i=>{const s=ISTYLE[i];if(s)n[s]=(n[s]||0)+1});const e=Object.entries(n).sort((a,b)=>b[1]-a[1]);return e[0]?e[0][0]:null}
@@ -146,8 +162,8 @@ function renderDlg(){const m=AUTH.mode,dr=AUTH.dr;let h="";dlg.className=m=="onb
  dlg.innerHTML=h;if(!dlg.open)dlg.showModal()}
 function openAuth(mode){AUTH.err="";AUTH.tq="";AUTH.mode=mode;if(mode=="onb"){AUTH.step=1;const a=ACCT||{};AUTH.dr={home:{city:(a.home&&a.home.city)||"",code:(a.home&&a.home.code)||""},teams:[...(a.teams||[])],ints:[...(a.interests||[])]}}renderDlg()}
 function saveDraft(done){if(!ACCT)return;const d=AUTH.dr;ACCT.home=d.home.city.trim()?{city:d.home.city.trim(),code:d.home.code.trim().toUpperCase()}:null;ACCT.teams=[...d.teams];ACCT.interests=[...d.ints];if(done)ACCT.onboarded=true;persist()}
-function finishOnb(){saveDraft(true);dlg.close();applyDefaults();hdr();go("/");render()}
-function setSigned(v){SIGNED=v;Store.sess(v);hdr()}
+function finishOnb(){saveDraft(true);dlg.close();applyDefaults();hdr();if(!afterAuth()){go("/");render()}}
+function setSigned(v){SIGNED=v;Store.sess(v);Trips.load();hdr()}
 const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 document.addEventListener("click",e=>{const t=e.target.closest("[data-ac]");if(!t)return;const a=t.dataset.ac,v=t.dataset.v,dr=AUTH.dr;
  const toggle=(arr,x,max)=>{const i=arr.indexOf(x);if(i>-1)arr.splice(i,1);else if(!max||arr.length<max)arr.push(x);else return false;return true};
@@ -157,9 +173,10 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-ac]");if(!
  else if(a=="dosignin"){const em=(document.getElementById("ac-email").value||"").trim().toLowerCase();AUTH.email=em;
   if(!emailOk(em)){AUTH.err="Enter a valid email address.";return renderDlg()}
   if(!ACCT||ACCT.email!=em){AUTH.err="No demo account for that email in this browser yet — create one to get started.";return renderDlg()}
-  setSigned(true);if(!ACCT.onboarded)openAuth("onb");else{dlg.close();go("/");render()}}
+  setSigned(true);if(!ACCT.onboarded)openAuth("onb");else{dlg.close();if(!afterAuth()){go("/");render()}}}
  else if(a=="dosignup"){const nm=(document.getElementById("ac-name").value||"").trim(),em=(document.getElementById("ac-email").value||"").trim().toLowerCase();AUTH.name=nm;AUTH.email=em;
   if(!nm){AUTH.err="Please enter your first name.";return renderDlg()}if(!emailOk(em)){AUTH.err="Enter a valid email address.";return renderDlg()}
+  if(ACCT&&ACCT.email!=em)Trips.drop(ACCT.email);
   ACCT={name:nm,email:em,home:null,teams:[],interests:[],onboarded:false,created:Date.now()};persist();setSigned(true);openAuth("onb");render()}
  else if(a=="resume"){openAuth("onb")}
  else if(a=="signout"){setSigned(false);go("/");render()}
@@ -171,7 +188,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-ac]");if(!
  else if(a=="myteam"){const g=GAMES.find(x=>x.team==v),tm=ALL_TEAMS.find(x=>x.n==v);if(tm){P.sport=tm.s;P.team=v;P.gid=g?g.id:null;render()}return}
  else if(a=="pteam"){if(ACCT){ACCT.teams=ACCT.teams||[];PF.thint=toggle(ACCT.teams,v,MAXT)?"":`You can pick up to ${MAXT} teams — remove one first.`;persist();re()}return}
  else if(a=="pint"){if(ACCT){const ok=toggle(ACCT.interests,v,3);PF.hint=ok?"":"You can pick three — deselect one first.";persist();re()}return}
- else if(a=="delacct"){if(!PF.del){PF.del=true;re();return}ACCT=null;Store.save(null);setSigned(false);PF={};go("/");render();return}
+ else if(a=="delacct"){if(!PF.del){PF.del=true;re();return}Trips.drop(ACCT.email);ACCT=null;Store.save(null);setSigned(false);PF={};go("/");render();return}
  if(["oteam","oint","onext","oskip","oback"].includes(a))renderDlg()});
 document.addEventListener("input",e=>{const i=e.target.id,v=e.target.value;
  if(i=="tq"){const act=e.target.dataset.act;if(act=="oteam")AUTH.tq=v;else PF.tq=v;const r=document.getElementById("tq-res");if(r){r.innerHTML=teamResults(act,v);r.scrollTop=0}}
@@ -198,7 +215,7 @@ async function ask(q){if(!q.trim())return;T.chat.push({t:q});render0();const c=d
 function render0(){const y=scrollY;app.innerHTML=pages["/trip"]();scrollTo(0,y);const c=document.getElementById("chat");c.scrollTop=1e5;TripMap.mount(T)}
 document.addEventListener("click",async e=>{const t=e.target.closest("button,a,.dest,.logo");if(!t)return;const d=t.dataset;
 if(d.go){go(d.go);if(location.hash=="#"+d.go)render()}
-else if(d.auth)openAuth(d.auth=="Sign In"?"signin":"signup")
+else if(d.auth){PEND=false;openAuth(d.auth=="Sign In"?"signin":"signup")}
 else if("demo"in d)demo();
 else if(d.game){const g=GAMES.find(x=>x.id==d.game);P.sport=g.sport;P.gid=g.id;go("/plan");render()}
 else if(d.dest){const g=GAMES.find(x=>x.city==d.dest);if(g){P.sport=g.sport;P.gid=g.id;}go("/plan");render()}
@@ -208,9 +225,12 @@ else if(d.style){P.style=d.style;P.st=1;render()}
 else if("build"in d){T=await Svc.build(P);go("/trip");render()}
 else if(d.ask)ask(d.ask)
 else if("send"in d){const q=document.getElementById("q");ask(q.value)}
-else if("save"in d){TRIPS.push(structuredClone(T));t.textContent="Saved ✓"}
-else if(d.view){T=structuredClone(TRIPS[d.view]);go("/trip");render()}
-else if(d.del){TRIPS.splice(d.del,1);render()}});
+else if("save"in d){if(!T)return;if(!SIGNED||!ACCT){PEND=true;openAuth("signin");return}
+ if(Trips.save(T))document.querySelectorAll("[data-save]").forEach(b=>{b.textContent="Saved ✓"});else alert("Couldn’t save: this browser’s storage is full. Delete an old trip and try again.")}
+else if(d.view){const s=TRIPS.find(x=>x.sid==d.view);if(s){T=structuredClone(s);go("/trip");render()}}
+else if(d.del){DELQ=d.del;re()}
+else if("delno"in d){DELQ=null;re()}
+else if(d.delok){Trips.del(d.delok);re()}});
 document.addEventListener("change",e=>{const i=e.target.id;if(i=="team"){const g=GAMES.find(g=>g.team==e.target.value);P.team=e.target.value;P.gid=g?g.id:null;render()}else if(i=="gid")P.gid=+e.target.value;else if(i=="days")P.days=+e.target.value});
 document.addEventListener("input",e=>{if(e.target.id=="budget"){P.budget=+e.target.value;bv.textContent=$(P.budget)}});
 document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="q")ask(e.target.value)});

@@ -58,3 +58,5 @@ footer{background:var(--navy);color:#a9bad2;padding:30px 5vw;font-size:13px}
 .tm-pin span{transform:rotate(45deg);color:#fff;font:700 11px Inter}.tm-pin.on{transform:rotate(-45deg) scale(1.35);box-shadow:0 0 0 4px #FF6A1366,0 2px 8px #0006}
 .tm-link{cursor:pointer;text-decoration:underline dotted #9aa8bb;text-underline-offset:3px}.tm-link:hover{color:var(--or)}
 #tmap-sec{scroll-margin-top:76px}
+.savebar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px;border:2px solid var(--or)}
+.savebar h3{margin:0}
